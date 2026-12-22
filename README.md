@@ -22,6 +22,7 @@ go build -o visord ./cmd/visord
 qs -p ./ui/shell.qml    # overlay (starts hidden)
 qs -p ./ui/shell.qml ipc call visor toggle
 ```
+or `devenv up` to run both.
 
 Hyprland:
 ```
@@ -40,7 +41,9 @@ Tailscale up/down/exit-node needs a one-time `sudo tailscale set --operator=$USE
 | `internal/collect` | procfs/sysfs/network/tailscale readers |
 | `internal/diagnose` | rules → findings; thresholds are first guesses, tune them here |
 | `internal/server` | unix socket broadcast + action requests |
-| `ui/shell.qml` | Quickshell overlay |
+| `ui/shell.qml` | Quickshell host: layer-shell window, socket, IPC toggle |
+| `ui/Panel.qml` | the panel itself, a pure view over one state object (plus `Theme`, `Glass`, `Pipeline`, `Label`) |
+| `ui/preview/` | headless renderer: `render.sh out.png a.json …` draws Panel.qml from state files |
 
 ## Protocol
 Server → client, one JSON object per line:

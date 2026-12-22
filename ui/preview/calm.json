@@ -1,0 +1,157 @@
+{
+  "type": "state",
+  "time": 1797964251,
+  "host": "hydra",
+  "cpu": {
+    "usage": 6.2,
+    "iowait": 0.8,
+    "cores": 12,
+    "freq_mhz": 1420,
+    "max_freq_mhz": 4972,
+    "temp_c": 48,
+    "driver": "amd-pstate-epp",
+    "epp": "balance_performance",
+    "profile": "",
+    "psi": {
+      "cpu": 0.3,
+      "mem": 0,
+      "io": 0.1
+    },
+    "mem_used_pct": 38,
+    "swap_used_mb": 74,
+    "top": [
+      {
+        "pid": 3321,
+        "name": "firefox",
+        "cpu": 8.4,
+        "rss_mb": 912
+      },
+      {
+        "pid": 1777,
+        "name": "Hyprland",
+        "cpu": 3.1,
+        "rss_mb": 210
+      },
+      {
+        "pid": 2410,
+        "name": "hermes",
+        "cpu": 1.9,
+        "rss_mb": 330
+      }
+    ]
+  },
+  "gpu": {
+    "busy": 4,
+    "gtt_mb": 1582,
+    "vram_mb": 486,
+    "temp_c": 58,
+    "power_w": 4.1,
+    "sclk_mhz": 600,
+    "top": [
+      {
+        "pid": 1777,
+        "name": "Hyprland",
+        "busy": 2.1,
+        "mem_mb": 380
+      }
+    ]
+  },
+  "power": {
+    "on_ac": true,
+    "has_battery": true,
+    "battery_pct": 88,
+    "bat_status": "Charging",
+    "draw_w": 0
+  },
+  "net": {
+    "iface": "wlp1s0",
+    "gateway": "192.168.1.1",
+    "checks": [
+      {
+        "name": "link",
+        "ok": true,
+        "detail": "wlp1s0"
+      },
+      {
+        "name": "gateway",
+        "ok": true,
+        "rtt_ms": 3.1
+      },
+      {
+        "name": "dns",
+        "ok": true,
+        "rtt_ms": 18.4
+      },
+      {
+        "name": "internet",
+        "ok": true,
+        "rtt_ms": 21.7
+      },
+      {
+        "name": "captive",
+        "ok": true,
+        "rtt_ms": 44.0
+      }
+    ],
+    "verdict": "Online",
+    "online": true,
+    "updated": 1797964250
+  },
+  "tailscale": {
+    "available": true,
+    "backend": "Running",
+    "self": "hydra",
+    "self_ip": "100.101.7.12",
+    "tailnet": "rosquin.ts.net",
+    "health": [],
+    "peers": [
+      {
+        "name": "dionysus",
+        "ip": "100.88.1.4",
+        "os": "linux",
+        "online": true,
+        "exit_node": true,
+        "exit_option": true,
+        "relay": "ams",
+        "direct": true
+      },
+      {
+        "name": "surface",
+        "ip": "100.88.1.9",
+        "os": "linux",
+        "online": true,
+        "exit_node": false,
+        "exit_option": false,
+        "relay": "ams",
+        "direct": false
+      },
+      {
+        "name": "pixel",
+        "ip": "100.88.1.21",
+        "os": "android",
+        "online": true,
+        "exit_node": false,
+        "exit_option": false,
+        "relay": "fra",
+        "direct": true
+      },
+      {
+        "name": "optinix",
+        "ip": "100.88.1.30",
+        "os": "linux",
+        "online": false,
+        "exit_node": false,
+        "exit_option": true,
+        "relay": "ams",
+        "direct": false
+      }
+    ]
+  },
+  "findings": [
+    {
+      "level": "ok",
+      "area": "all",
+      "text": "Nothing looks wrong"
+    }
+  ]
+}

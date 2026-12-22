@@ -1,0 +1,186 @@
+{
+  "type": "state",
+  "time": 1797964251,
+  "host": "hydra",
+  "cpu": {
+    "usage": 71.4,
+    "iowait": 0.8,
+    "cores": 12,
+    "freq_mhz": 2180,
+    "max_freq_mhz": 4972,
+    "temp_c": 96.5,
+    "driver": "amd-pstate-epp",
+    "epp": "balance_performance",
+    "profile": "",
+    "psi": {
+      "cpu": 14.2,
+      "mem": 0.0,
+      "io": 0.6
+    },
+    "mem_used_pct": 63.2,
+    "swap_used_mb": 74,
+    "top": [
+      {
+        "pid": 48211,
+        "name": "cc1plus",
+        "cpu": 398.0,
+        "rss_mb": 1840
+      },
+      {
+        "pid": 3321,
+        "name": "firefox",
+        "cpu": 41.5,
+        "rss_mb": 912
+      },
+      {
+        "pid": 3498,
+        "name": "Isolated Web Co",
+        "cpu": 22.3,
+        "rss_mb": 402
+      },
+      {
+        "pid": 1777,
+        "name": "Hyprland",
+        "cpu": 6.1,
+        "rss_mb": 210
+      },
+      {
+        "pid": 2410,
+        "name": "hermes",
+        "cpu": 3.2,
+        "rss_mb": 330
+      }
+    ]
+  },
+  "gpu": {
+    "busy": 34,
+    "gtt_mb": 1582,
+    "vram_mb": 486,
+    "temp_c": 58,
+    "power_w": 24.4,
+    "sclk_mhz": 1900,
+    "top": [
+      {
+        "pid": 3321,
+        "name": "firefox",
+        "busy": 21.4,
+        "mem_mb": 640
+      },
+      {
+        "pid": 1777,
+        "name": "Hyprland",
+        "busy": 9.8,
+        "mem_mb": 380
+      },
+      {
+        "pid": 2410,
+        "name": "hermes",
+        "busy": 1.2,
+        "mem_mb": 120
+      }
+    ]
+  },
+  "power": {
+    "on_ac": false,
+    "has_battery": true,
+    "battery_pct": 64,
+    "bat_status": "Discharging",
+    "draw_w": 27.3
+  },
+  "net": {
+    "iface": "wlp1s0",
+    "gateway": "192.168.1.1",
+    "checks": [
+      {
+        "name": "link",
+        "ok": true,
+        "detail": "wlp1s0"
+      },
+      {
+        "name": "gateway",
+        "ok": true,
+        "rtt_ms": 3.1
+      },
+      {
+        "name": "dns",
+        "ok": true,
+        "rtt_ms": 18.4
+      },
+      {
+        "name": "internet",
+        "ok": true,
+        "rtt_ms": 21.7
+      },
+      {
+        "name": "captive",
+        "ok": true,
+        "rtt_ms": 44.0
+      }
+    ],
+    "verdict": "Online",
+    "online": true,
+    "updated": 1797964250
+  },
+  "tailscale": {
+    "available": true,
+    "backend": "Running",
+    "self": "hydra",
+    "self_ip": "100.101.7.12",
+    "tailnet": "rosquin.ts.net",
+    "health": [],
+    "peers": [
+      {
+        "name": "dionysus",
+        "ip": "100.88.1.4",
+        "os": "linux",
+        "online": true,
+        "exit_node": true,
+        "exit_option": true,
+        "relay": "ams",
+        "direct": true
+      },
+      {
+        "name": "surface",
+        "ip": "100.88.1.9",
+        "os": "linux",
+        "online": true,
+        "exit_node": false,
+        "exit_option": false,
+        "relay": "ams",
+        "direct": false
+      },
+      {
+        "name": "pixel",
+        "ip": "100.88.1.21",
+        "os": "android",
+        "online": true,
+        "exit_node": false,
+        "exit_option": false,
+        "relay": "fra",
+        "direct": true
+      },
+      {
+        "name": "optinix",
+        "ip": "100.88.1.30",
+        "os": "linux",
+        "online": false,
+        "exit_node": false,
+        "exit_option": true,
+        "relay": "ams",
+        "direct": false
+      }
+    ]
+  },
+  "findings": [
+    {
+      "level": "bad",
+      "area": "cpu",
+      "text": "Thermal throttling: 97°C, clocks at 44% of max. Top: cc1plus (398%)"
+    },
+    {
+      "level": "bad",
+      "area": "power",
+      "text": "Draining fast: 27.3 W. Likely cc1plus (398%)"
+    }
+  ]
+}
