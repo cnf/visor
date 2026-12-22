@@ -1,0 +1,5 @@
+/visord
+/build/
+.devenv*
+devenv.local.nix
+/Scratch/
