@@ -1,4 +1,5 @@
 { pkgs, ... }: {
+  env.VISOR_QUOTA_URL="http://arbiter.localhost/admin/quota";
   languages.go.enable = true;
   packages = [ pkgs.golangci-lint pkgs.quickshell pkgs.kdePackages.qtdeclarative ];
   processes = {

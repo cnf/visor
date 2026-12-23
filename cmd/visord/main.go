@@ -31,12 +31,15 @@ func main() {
 	sock := flag.String("socket", "", "socket path (default $XDG_RUNTIME_DIR/visor.sock)")
 	interval := flag.Duration("interval", time.Second, "fast sample interval (cpu/gpu/power)")
 	slowEvery := flag.Duration("slow-interval", 10*time.Second, "network/tailscale check interval")
+	quotaURL := flag.String("quota-url", os.Getenv("VISOR_QUOTA_URL"),
+		"LLM quota endpoint, e.g. http://localhost:8080/admin/quota (default $VISOR_QUOTA_URL; empty = off)")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	d := newDaemon()
+	d.quota = collect.NewQuota(*quotaURL)
 	if *once {
 		d.sample(0)
 		d.refreshSlow(ctx)
@@ -56,9 +59,12 @@ type daemon struct {
 	gpu  *collect.GPU
 	host string
 
-	mu   sync.Mutex // guards net/ts, written by the slow loop
+	quota *collect.Quota // used only from the slow loop
+
+	mu   sync.Mutex // guards net/ts/qs, written by the slow loop
 	net  state.Net
 	ts   state.Tailscale
+	qs   state.Quota
 	kick chan struct{}
 }
 
@@ -71,24 +77,26 @@ func (d *daemon) sample(dt float64) *state.State {
 	s := &state.State{Type: "state", Time: time.Now().Unix(), Host: d.host,
 		CPU: d.cpu.Collect(dt), GPU: d.gpu.Collect(), Power: collect.Power()}
 	d.mu.Lock()
-	s.Net, s.TS = d.net, d.ts
+	s.Net, s.TS, s.Quota = d.net, d.ts, d.qs
 	d.mu.Unlock()
 	s.Findings = diagnose.Run(s)
 	return s
 }
 
-// refreshSlow runs network and tailscale checks. These can block for seconds,
+// refreshSlow runs network, tailscale and quota checks. These can block for seconds,
 // so they run on their own loop and never stall the fast stream.
 func (d *daemon) refreshSlow(ctx context.Context) {
 	var wg sync.WaitGroup
 	var n state.Net
 	var t state.Tailscale
-	wg.Add(2)
+	var q state.Quota
+	wg.Add(3)
 	go func() { defer wg.Done(); n = collect.CheckNet(ctx, collect.SysProber{}) }()
 	go func() { defer wg.Done(); t = collect.Tailscale(ctx) }()
+	go func() { defer wg.Done(); q = d.quota.Collect(ctx) }()
 	wg.Wait()
 	d.mu.Lock()
-	d.net, d.ts = n, t
+	d.net, d.ts, d.qs = n, t, q
 	d.mu.Unlock()
 }
 

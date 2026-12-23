@@ -23,6 +23,7 @@ Item {
     readonly property var net: ready ? st.net : ({ checks: [] })
     readonly property var ts: ready ? st.tailscale : ({ peers: [] })
     readonly property var peers: ts.peers || []
+    readonly property var quota: ready && st.quota ? st.quota : ({ accounts: [] })
 
     readonly property var problems: ready ? (st.findings || []).filter(f => f.level !== "ok") : []
     readonly property var hero: problems.length ? problems[0] : null
@@ -41,6 +42,15 @@ Item {
     }
     function tintFor(areas) { const l = lvl(areas); return l ? t.sev(l) : t.text }
     function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : "" }
+    function ago(ts) { const m = Math.round((st.time - ts) / 60); return m < 1 ? "just now" : m + "m ago" }
+    // Headline number: remaining share of the tightest subscription window.
+    function quotaSummary() {
+        let best = null
+        for (const a of quota.accounts || [])
+            for (const w of a.windows || [])
+                if (w.limit_usd === undefined && (!best || w.used > best.used)) best = w
+        return best ? Math.round((1 - best.used) * 100) + "% left" : ""
+    }
 
     implicitHeight: body.implicitHeight + 44
     Glass { anchors.fill: parent; fill: t.glass }
@@ -271,6 +281,49 @@ Item {
                 }
             }
 
+            // ---- llm quota: hidden unless visord has a quota URL ---------------
+            Card {
+                id: qRow
+                visible: c.ready && (c.quota.available || !!c.quota.error)
+                Layout.topMargin: 4
+                lvl: c.lvl(["quota"])
+                Head {
+                    name: "LLM quota"
+                    lvl: qRow.lvl
+                    unknown: !c.quota.available
+                    summary: !c.quota.available ? c.quota.error
+                        : c.quota.stale ? "stale  ·  " + c.ago(c.quota.updated)
+                        : c.quotaSummary()
+                }
+                Repeater {
+                    model: c.rest(["quota"])
+                    Label { required property var modelData; Layout.fillWidth: true; text: c.cap(modelData.text); wrapMode: Text.WordWrap }
+                }
+                Repeater {
+                    model: c.quota.accounts || []
+                    ColumnLayout {
+                        id: acct
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 5
+                        Label {
+                            text: acct.modelData.provider
+                                + (acct.modelData.balance_usd !== undefined ? "  ·  $" + acct.modelData.balance_usd.toFixed(2) + " left" : "")
+                            color: t.muted; size: 12
+                        }
+                        Repeater {
+                            model: acct.modelData.windows || []
+                            QuotaBar {
+                                required property var modelData
+                                win: modelData
+                                limiting: acct.modelData.limiting === modelData.name
+                                now: c.st.time
+                            }
+                        }
+                    }
+                }
+            }
+
             // ---- last action output ------------------------------------------------
             Label {
                 visible: c.result !== ""
@@ -281,6 +334,54 @@ Item {
                 maximumLineCount: 4
                 color: t.faint; size: 11
             }
+        }
+    }
+
+    // One quota window: name, usage bar, and either reset time or $ left.
+    component QuotaBar: RowLayout {
+        id: qb
+        property var win
+        property bool limiting: false
+        property int now: 0
+        readonly property bool budget: win.limit_usd !== undefined
+        readonly property real used: Math.max(0, Math.min(1, win.used))
+        readonly property color tint: used >= 0.95 || win.status === "rejected" ? t.bad : used >= 0.8 ? t.warn : t.accent
+        Layout.fillWidth: true
+        spacing: 10
+        Label {
+            Layout.preferredWidth: 42
+            text: qb.win.name
+            color: qb.limiting ? t.text : t.muted
+            weight: qb.limiting ? Font.DemiBold : Font.Normal
+            size: 12; tabular: true
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 4
+            radius: 2
+            color: t.hair
+            Rectangle {
+                width: Math.max(qb.used > 0 ? 4 : 0, parent.width * qb.used)
+                height: parent.height; radius: 2
+                color: qb.tint
+                Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+            }
+        }
+        Label {
+            // fits "100% · 23h 59m" and "$7.00 of $7" at the default text scale
+            Layout.preferredWidth: implicitWidth
+            Layout.minimumWidth: 120
+            elide: Text.ElideNone
+            horizontalAlignment: Text.AlignRight
+            text: qb.budget ? "$" + qb.win.remaining_usd.toFixed(2) + " of $" + qb.win.limit_usd.toFixed(0)
+                : Math.round(qb.used * 100) + "%  ·  " + qb.until(qb.win.resets_at - qb.now)
+            color: qb.used >= 0.8 ? qb.tint : t.muted
+            size: 12; tabular: true
+        }
+        function until(s) {
+            if (s <= 0) return "now"
+            const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60)
+            return d > 0 ? d + "d " + h + "h" : h > 0 ? h + "h " + m + "m" : m + "m"
         }
     }
 

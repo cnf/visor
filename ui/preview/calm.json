@@ -102,7 +102,7 @@
     "backend": "Running",
     "self": "hydra",
     "self_ip": "100.101.7.12",
-    "tailnet": "rosquin.ts.net",
+    "tailnet": "example.ts.net",
     "health": [],
     "peers": [
       {
@@ -153,5 +153,49 @@
       "area": "all",
       "text": "Nothing looks wrong"
     }
-  ]
+  ],
+  "quota": {
+    "available": true,
+    "stale": false,
+    "updated": 1797964221,
+    "accounts": [
+      {
+        "provider": "claude",
+        "label": "me@example.com",
+        "kind": "subscription",
+        "stale": false,
+        "limiting": "5h",
+        "windows": [
+          {
+            "name": "5h",
+            "used": 0.09,
+            "status": "allowed",
+            "resets_at": 1797969351
+          },
+          {
+            "name": "7d",
+            "used": 0.08,
+            "status": "allowed",
+            "resets_at": 1798367451
+          }
+        ]
+      },
+      {
+        "provider": "openrouter",
+        "label": "",
+        "kind": "metered",
+        "stale": false,
+        "balance_usd": 11.515,
+        "windows": [
+          {
+            "name": "daily",
+            "used": 0.0004,
+            "resets_at": 1798003851,
+            "limit_usd": 7,
+            "remaining_usd": 6.997
+          }
+        ]
+      }
+    ]
+  }
 }

@@ -9,6 +9,7 @@ import (
 
 func base() state.State {
 	return state.State{
+		Time:  1000,
 		CPU:   state.CPU{Usage: 10, FreqMHz: 3000, MaxFreqMHz: 5000, TempC: 60, Top: []state.Proc{{Name: "firefox", CPU: 8}}},
 		Power: state.Power{OnAC: true, HasBattery: true},
 		Net:   state.Net{Verdict: "Online", Online: true},
@@ -36,6 +37,9 @@ func TestRules(t *testing.T) {
 		{"captive", func(s *state.State) { s.Net = state.Net{Verdict: "Captive portal — log in via browser"} }, "bad", "Captive portal"},
 		{"slow net", func(s *state.State) { s.Net.Verdict = "Online, but slow (300 ms)" }, "warn", "slow"},
 		{"ts stopped", func(s *state.State) { s.TS = state.Tailscale{Available: true, Backend: "Stopped"} }, "warn", "Tailscale is Stopped"},
+		{"quota near", func(s *state.State) { s.Quota = quotaWith(0.85, "allowed", 11) }, "warn", "claude 5h window 85% used — resets in 1h 25m"},
+		{"quota hit", func(s *state.State) { s.Quota = quotaWith(1, "rejected", 11) }, "bad", "claude 5h limit reached — resets in 1h 25m"},
+		{"balance low", func(s *state.State) { s.Quota = quotaWith(0.1, "allowed", 1.2) }, "warn", "openrouter balance low: $1.20"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -59,4 +63,14 @@ func TestNoBatteryNoPowerRules(t *testing.T) {
 			t.Fatalf("battery finding on a machine without one: %+v", f)
 		}
 	}
+}
+
+func quotaWith(used float64, status string, balance float64) state.Quota {
+	limit := 7.0
+	return state.Quota{Available: true, Accounts: []state.QuotaAccount{
+		{Provider: "claude", Kind: "subscription", Windows: []state.QuotaWindow{
+			{Name: "5h", Used: used, Status: status, ResetsAt: 1000 + 85*60}}},
+		{Provider: "openrouter", Kind: "metered", BalanceUSD: &balance, Windows: []state.QuotaWindow{
+			{Name: "daily", Used: 0.99, LimitUSD: &limit}}}, // budget windows never warn
+	}}
 }

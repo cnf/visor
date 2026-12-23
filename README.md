@@ -33,6 +33,10 @@ bind = SUPER, F12, exec, qs -p /path/to/visor/ui/shell.qml ipc call visor toggle
 
 Tailscale up/down/exit-node needs a one-time `sudo tailscale set --operator=$USER`.
 
+LLM quota is off by default. Point visord at the router's endpoint with
+`-quota-url http://<router>/admin/quota` or `VISOR_QUOTA_URL`. It is fetched at
+most every 30 s; if a fetch fails, the last numbers stay up and are marked stale.
+
 ## Layout
 | Path | What |
 |---|---|

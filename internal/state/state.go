@@ -12,6 +12,7 @@ type State struct {
 	Power    Power     `json:"power"`
 	Net      Net       `json:"net"`
 	TS       Tailscale `json:"tailscale"`
+	Quota    Quota     `json:"quota"`
 	Findings []Finding `json:"findings"`
 }
 
@@ -115,6 +116,36 @@ type Tailscale struct {
 	Health    []string `json:"health"`
 	Peers     []Peer   `json:"peers"`
 	Error     string   `json:"error,omitempty"`
+}
+
+// Quota is LLM usage headroom, read from the router's /admin/quota.
+type Quota struct {
+	Available bool           `json:"available"`
+	Error     string         `json:"error,omitempty"`
+	Stale     bool           `json:"stale"` // last fetch failed; values are from an earlier one
+	Updated   int64          `json:"updated"`
+	Accounts  []QuotaAccount `json:"accounts"`
+}
+
+// QuotaAccount is one credential. Subscription accounts have time windows;
+// metered ones have a dollar balance and a daily budget window.
+type QuotaAccount struct {
+	Provider   string        `json:"provider"`
+	Label      string        `json:"label"` // short, human: no key material, no file names
+	Kind       string        `json:"kind"`  // subscription | metered
+	Stale      bool          `json:"stale"`
+	Limiting   string        `json:"limiting,omitempty"`
+	BalanceUSD *float64      `json:"balance_usd,omitempty"`
+	Windows    []QuotaWindow `json:"windows"`
+}
+
+type QuotaWindow struct {
+	Name         string   `json:"name"`
+	Used         float64  `json:"used"` // 0..1
+	ResetsAt     int64    `json:"resets_at"`
+	Status       string   `json:"status,omitempty"`
+	RemainingUSD *float64 `json:"remaining_usd,omitempty"`
+	LimitUSD     *float64 `json:"limit_usd,omitempty"`
 }
 
 // Finding is a plain-language diagnosis. Level is ok | info | warn | bad.

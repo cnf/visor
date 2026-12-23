@@ -6,6 +6,7 @@ package diagnose
 
 import (
 	"fmt"
+	"time"
 
 	"visor/internal/state"
 )
@@ -23,8 +24,11 @@ const (
 	gpuBusyWarn     = 80  // %
 	drainBadW       = 20
 	drainWarnW      = 12
-	pinnedCorePct   = 90 // one process at ~100 % of a core
-	pinnedTotalBelo = 30 // ...while the machine as a whole is mostly idle
+	pinnedCorePct   = 90   // one process at ~100 % of a core
+	pinnedTotalBelo = 30   // ...while the machine as a whole is mostly idle
+	quotaWarn       = 0.80 // window fraction used
+	quotaBad        = 0.95
+	balanceWarnUSD  = 2.0
 )
 
 func Run(s *state.State) []state.Finding {
@@ -94,6 +98,8 @@ func Run(s *state.State) []state.Finding {
 		}
 	}
 
+	quota(s, add)
+
 	// Network: the ladder already produced a verdict.
 	if s.Net.Verdict != "" && s.Net.Verdict != "Online" {
 		lvl := "bad"
@@ -115,4 +121,49 @@ func Run(s *state.State) []state.Finding {
 		add("ok", "all", "Nothing looks wrong")
 	}
 	return f
+}
+
+// quota flags LLM windows that are nearly used up and low metered balances.
+// A window that is over the limit says when it resets, since that is the
+// only thing the user can act on.
+func quota(s *state.State, add func(level, area, format string, a ...any)) {
+	if !s.Quota.Available {
+		return
+	}
+	now := time.Unix(s.Time, 0)
+	for _, a := range s.Quota.Accounts {
+		for _, w := range a.Windows {
+			if w.LimitUSD != nil { // a spend budget, not a rate window
+				continue
+			}
+			in := untilText(time.Unix(w.ResetsAt, 0).Sub(now))
+			switch {
+			case w.Status == "rejected" || w.Used >= 1:
+				add("bad", "quota", "%s %s limit reached — resets in %s", a.Provider, w.Name, in)
+			case w.Used >= quotaBad:
+				add("bad", "quota", "%s %s window %.0f%% used — resets in %s", a.Provider, w.Name, w.Used*100, in)
+			case w.Used >= quotaWarn:
+				add("warn", "quota", "%s %s window %.0f%% used — resets in %s", a.Provider, w.Name, w.Used*100, in)
+			}
+		}
+		if a.BalanceUSD != nil && *a.BalanceUSD < balanceWarnUSD {
+			add("warn", "quota", "%s balance low: $%.2f", a.Provider, *a.BalanceUSD)
+		}
+	}
+}
+
+// untilText renders a duration as "2h 10m", "35m" or "3d 4h".
+func untilText(d time.Duration) string {
+	if d < time.Minute {
+		return "under a minute"
+	}
+	d = d.Round(time.Minute)
+	days, h, m := int(d.Hours())/24, int(d.Hours())%24, int(d.Minutes())%60
+	switch {
+	case days > 0:
+		return fmt.Sprintf("%dd %dh", days, h)
+	case h > 0:
+		return fmt.Sprintf("%dh %dm", h, m)
+	}
+	return fmt.Sprintf("%dm", m)
 }
