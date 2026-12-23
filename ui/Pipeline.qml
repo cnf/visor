@@ -6,7 +6,7 @@ Item {
     id: pl
     property var checks: []
     Theme { id: t }
-    implicitHeight: 48
+    implicitHeight: 54
 
     readonly property var steps: ["link", "gateway", "dns", "internet", "portal"]
     readonly property real stepW: width / steps.length
@@ -54,6 +54,7 @@ Item {
                 border.color: stop.tc
             }
             Label {
+                id: stepName
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 21
                 text: stop.modelData
@@ -62,7 +63,7 @@ Item {
             }
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 35
+                anchors.top: stepName.bottom
                 text: !stop.c ? "" : stop.c.rtt_ms ? stop.c.rtt_ms.toFixed(0) + " ms" : stop.c.ok ? "up"
                     : stop.modelData === "gateway" ? "no reply" : "fail"
                 size: 10

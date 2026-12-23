@@ -11,7 +11,7 @@ Rectangle {
     readonly property string out: args[sep + 1]
     readonly property var files: args.slice(sep + 2)
 
-    width: files.length * 436 + 36
+    width: files.length * 476 + 36
     height: 1000
     gradient: Gradient {
         orientation: Gradient.Horizontal
@@ -35,7 +35,7 @@ Rectangle {
             model: root.files
             Panel {
                 required property string modelData
-                width: 400
+                width: 440
                 height: 928   // full-height panel, as on screen
                 st: root.load(modelData)
             }

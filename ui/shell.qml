@@ -14,7 +14,7 @@ ShellRoot {
 
     // Match Hyprland's general:gaps_out so the panel lines up with windows.
     readonly property int gap: 8
-    readonly property int panelWidth: 400
+    readonly property int panelWidth: 440
     readonly property int glow: 8     // room for Glass's outer glow
 
     IpcHandler {
