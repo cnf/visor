@@ -2,6 +2,7 @@ package collect
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"visor/internal/state"
@@ -10,6 +11,7 @@ import (
 type fakeProber struct {
 	iface   string
 	gwOK    bool
+	arpOK   bool
 	dnsOK   bool
 	inetOK  bool
 	inetRTT float64
@@ -17,6 +19,7 @@ type fakeProber struct {
 }
 
 func (f fakeProber) DefaultRoute() (string, string) { return f.iface, "192.168.1.1" }
+func (f fakeProber) Neighbor(string) bool           { return f.arpOK }
 func (f fakeProber) TCP(_ context.Context, addr string) state.Check {
 	if addr == inetAddr {
 		return state.Check{OK: f.inetOK, RTTms: f.inetRTT}
@@ -55,5 +58,48 @@ func TestCheckNetLadder(t *testing.T) {
 				t.Fatalf("got %q online=%v, want %q online=%v", s.Verdict, s.Online, tc.verdict, tc.online)
 			}
 		})
+	}
+}
+
+// The gateway step must never read "failed" while traffic is clearly
+// passing through it.
+func TestGatewayStep(t *testing.T) {
+	up := fakeProber{iface: "wlp1s0", dnsOK: true, inetOK: true, inetRTT: 20, code: 204}
+	cases := []struct {
+		name   string
+		mod    func(*fakeProber)
+		ok     bool
+		detail string
+	}{
+		{"answers tcp", func(p *fakeProber) { p.gwOK = true }, true, ""},
+		{"silent but in arp", func(p *fakeProber) { p.arpOK = true }, true, "arp"},
+		{"silent, not in arp, internet works", func(*fakeProber) {}, true, "forwarding"},
+		{"silent and nothing beyond", func(p *fakeProber) { p.dnsOK, p.inetOK = false, false }, false, "no answer"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			p := up
+			tc.mod(&p)
+			gw := CheckNet(context.Background(), p).Checks[1]
+			if gw.Name != "gateway" || gw.OK != tc.ok || gw.Detail != tc.detail {
+				t.Fatalf("got %+v, want ok=%v detail=%q", gw, tc.ok, tc.detail)
+			}
+		})
+	}
+}
+
+func TestARPResolved(t *testing.T) {
+	arp := `IP address       HW type     Flags       HW address            Mask     Device
+192.168.1.201    0x1         0x0         00:00:00:00:00:00     *        wlp1s0
+192.168.1.1      0x1         0x2         78:45:58:d1:48:cb     *        wlp1s0
+`
+	if !arpResolved(strings.NewReader(arp), "192.168.1.1") {
+		t.Error("resolved gateway not found")
+	}
+	if arpResolved(strings.NewReader(arp), "192.168.1.201") {
+		t.Error("incomplete entry counted as resolved")
+	}
+	if arpResolved(strings.NewReader(arp), "10.0.0.1") {
+		t.Error("missing entry counted as resolved")
 	}
 }

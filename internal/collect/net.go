@@ -23,6 +23,8 @@ type Prober interface {
 	DefaultRoute() (iface, gw string)
 	TCP(ctx context.Context, addr string) state.Check
 	DNS(ctx context.Context, host string) state.Check
+	// Neighbor reports whether ip has a resolved entry in the ARP table.
+	Neighbor(ip string) bool
 	// HTTP fetches the portal-check URL without following redirects and
 	// returns the status code.
 	HTTP(ctx context.Context, url string) (code int, location string, c state.Check)
@@ -53,17 +55,28 @@ func CheckNet(ctx context.Context, p Prober) state.Net {
 	}
 
 	// Gateway: TCP to DNS, then HTTP. Refused counts as reachable. Many
-	// routers drop instead, so a failure here is a hint, not a verdict.
+	// routers silently drop these, so fall back to the kernel's ARP table:
+	// a resolved neighbour entry means the router answered at link level.
 	tctx, cancel := context.WithTimeout(ctx, 800*time.Millisecond)
 	gw := p.TCP(tctx, net.JoinHostPort(s.Gateway, "53"))
 	if !gw.OK {
 		gw = p.TCP(tctx, net.JoinHostPort(s.Gateway, "80"))
 	}
 	cancel()
+	if !gw.OK && p.Neighbor(s.Gateway) {
+		gw = state.Check{OK: true, Detail: "arp"}
+	}
 	if !gw.OK {
-		gw.Detail = "no answer (may just be filtered)"
+		gw.Detail = "no answer"
 	}
 	add("gateway", gw)
+	gwIdx := len(s.Checks) - 1
+	// Anything that reached past the router proves the router works.
+	provenByLater := func() {
+		if !s.Checks[gwIdx].OK {
+			s.Checks[gwIdx] = state.Check{Name: "gateway", OK: true, Detail: "forwarding"}
+		}
+	}
 
 	tctx, cancel = context.WithTimeout(ctx, 2*time.Second)
 	dnsOK := add("dns", p.DNS(tctx, portalHost))
@@ -78,6 +91,7 @@ func CheckNet(ctx context.Context, p Prober) state.Net {
 		}
 		return done("Local network only — no internet", false)
 	}
+	provenByLater()
 	if !dnsOK {
 		return done("Internet reachable by IP, but DNS is broken", false)
 	}
@@ -124,6 +138,34 @@ func (SysProber) DefaultRoute() (iface, gw string) {
 	}
 	defer func() { _ = f.Close() }()
 	return parseRoute(f)
+}
+
+func (SysProber) Neighbor(ip string) bool {
+	f, err := os.Open(proc("net/arp"))
+	if err != nil {
+		return false
+	}
+	defer func() { _ = f.Close() }()
+	return arpResolved(f, ip)
+}
+
+// arpResolved reports whether /proc/net/arp has ip with ATF_COM (0x2) set
+// and a non-zero hardware address, i.e. the neighbour actually replied.
+func arpResolved(r io.Reader, ip string) bool {
+	sc := bufio.NewScanner(r)
+	sc.Scan() // header
+	for sc.Scan() {
+		fs := strings.Fields(sc.Text())
+		if len(fs) < 4 || fs[0] != ip {
+			continue
+		}
+		var flags uint64
+		if _, err := fmt.Sscanf(fs[2], "0x%x", &flags); err != nil {
+			return false
+		}
+		return flags&0x2 != 0 && fs[3] != "00:00:00:00:00:00"
+	}
+	return false
 }
 
 func parseRoute(f io.Reader) (iface, gw string) {
